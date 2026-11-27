@@ -2,13 +2,14 @@
 [![rank](https://make.fun/badge/diff-speed-01-run-20261126/weili0719/diff-speed-01-run-20261126/rank.svg)](https://make.fun/bounty/diff-speed-01-run-20261126)
 [![reward](https://make.fun/badge/diff-speed-01-run-20261126/weili0719/diff-speed-01-run-20261126/reward.svg)](https://make.fun/bounty/diff-speed-01-run-20261126)
 
-# Faster Myers Diff — Identical Output, 3.46× Faster
+# Faster Myers Diff — Identical Output, 12× Faster
 
 A drop-in replacement for `makefun-diff 1.0.0` that returns the exact same
-patch for every input, but runs much faster: **3.46× faster than the house
-baseline on the practice set** (382.5 ms vs 1,324.7 ms total, median of 7 runs
-per case), and **3,027 / 3,027 fuzz, boundary and adversarial checks match
-the reference output byte for byte**.
+patch for every input, but runs much faster. Round 2: **12.49× faster than
+the house baseline on the practice set** (113.6 ms vs 1,418.9 ms total,
+median of 7 runs per case; 3.25× faster than round 1's 354.7 ms), and
+**3,094 / 3,094 fuzz, boundary, adversarial and stress checks match the
+reference output byte for byte**.
 
 ## How it stays identical
 
@@ -26,6 +27,12 @@ the reference output byte for byte**.
 
 - Every distinct line is interned once to a small integer id, so the search
   compares integers, never strings.
+- A near-optimal guide path is built from the lines that occur exactly once
+  in each text (longest increasing subsequence) plus greedy in-order gap
+  matching; Myers's greedy search then runs inside a band of 96 diagonals
+  around that guide, visiting ~D × 193 diagonals instead of ~D²/2. Any case
+  the band cannot prove falls back to the full unbanded search, so the
+  output stays identical.
 - Furthest-reached x per diagonal lives in flat `Int32Array`s (one per
   depth, kept as the trace for backtracking) instead of a linked path object
   per step.

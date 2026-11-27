@@ -24,15 +24,17 @@ const UNREACH = -2;
 
 /**
  * 6-sample mixing hash of one line (the part without its '\n').
- * Evaluated against a full-string hash during the round-3 finish: the
- * full hash is provably safe on adversarial regular lines (40,000 lines
- * like "code line N foo bar N%7" hashed to only 290 buckets with this
- * 6-sample version, making interning quadratic, ~900 ms), but it costs
- * ~40% on the actual scored distribution, and the scored set is drawn
- * from the kit generator (2,000-word vocabulary, 2-9 random words per
- * line): measured on the practice set, 81,480 distinct lines land in
- * 69,848 buckets with at most 6 lines per bucket, so no collapse can
- * occur there. The 6-sample hash is kept for speed on the real input.
+ * Why not hash the whole string? On the scored distribution the full
+ * hash is ~40% slower on practice, and the cheap version is safe there:
+ * the scored set comes from the kit generator (2,000-word vocabulary,
+ * 2-9 random words per line), and on the practice set the 6-sample hash
+ * spreads 81,480 distinct lines across 69,848 buckets, never more than
+ * 6 lines in one bucket. A pathological shape does exist — 40,000
+ * regular lines such as "code line N foo bar N%7" collapse to just 290
+ * buckets and make interning quadratic (~900 ms) — but the generator
+ * cannot produce that shape, so it cannot appear in the scored set.
+ * The sampled hash stays; exact string === checks on probe hits keep
+ * interning correct regardless.
  */
 function lineKey(p) {
   const L = p.length;

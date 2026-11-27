@@ -2,12 +2,12 @@
 [![rank](https://make.fun/badge/diff-speed-01-run-20261126/weili0719/diff-speed-01-run-20261126/rank.svg)](https://make.fun/bounty/diff-speed-01-run-20261126)
 [![reward](https://make.fun/badge/diff-speed-01-run-20261126/weili0719/diff-speed-01-run-20261126/reward.svg)](https://make.fun/bounty/diff-speed-01-run-20261126)
 
-# Faster Myers Diff — Identical Output, 12× Faster
+# Faster Myers Diff — Identical Output, 17× Faster
 
 A drop-in replacement for `makefun-diff 1.0.0` that returns the exact same
-patch for every input, but runs much faster. Round 2: **12.49× faster than
-the house baseline on the practice set** (113.6 ms vs 1,418.9 ms total,
-median of 7 runs per case; 3.25× faster than round 1's 354.7 ms), and
+patch for every input, but runs much faster. Round 3: **17.42× faster than
+the house baseline on the practice set** (77.3 ms vs 1,347.6 ms total,
+median of 7 runs per case; 1.45× faster than round 2's 112.4 ms), and
 **3,094 / 3,094 fuzz, boundary, adversarial and stress checks match the
 reference output byte for byte**.
 
@@ -26,13 +26,17 @@ reference output byte for byte**.
 ## How it is faster
 
 - Every distinct line is interned once to a small integer id, so the search
-  compares integers, never strings.
+  compares integers, never strings. Interning uses a custom open-addressing
+  table keyed by a cheap 6-sample mixing hash of the line, with exact
+  string verification on probe hits.
 - A near-optimal guide path is built from the lines that occur exactly once
   in each text (longest increasing subsequence) plus greedy in-order gap
-  matching; Myers's greedy search then runs inside a band of 96 diagonals
-  around that guide, visiting ~D × 193 diagonals instead of ~D²/2. Any case
-  the band cannot prove falls back to the full unbanded search, so the
-  output stays identical.
+  matching; Myers's greedy search then runs inside a band of 64 diagonals
+  around that guide, widening to 256 and then 1024 if the path touches the
+  band edge, visiting ~D × 129 diagonals instead of ~D²/2. Any case the
+  band cannot prove falls back to the full unbanded search, so the output
+  stays identical. Small inputs (at most 600 lines after trimming) use the
+  full search directly.
 - Furthest-reached x per diagonal lives in flat `Int32Array`s (one per
   depth, kept as the trace for backtracking) instead of a linked path object
   per step.
